@@ -1,0 +1,4 @@
+config TOUCHSCREEN_HIMAX_I2C_HX83102
+	tristate "Himax HX83102 I2C touch"
+	depends on I2C
+	default n

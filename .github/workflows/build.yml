@@ -1,0 +1,47 @@
+name: Build XDF-N1 Kernel
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch AOSP clang r383902b
+        run: |
+          set -euxo pipefail
+          sudo mkdir -p /opt/clang
+          curl --fail --retry 5 -L -o /tmp/clang.tar.gz \
+            "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/android11-release/clang-r383902b.tar.gz"
+          sudo tar -xzf /tmp/clang.tar.gz -C /opt/clang
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu libssl-dev flex bison bc
+      - name: Fetch SukiSU
+        run: |
+          set -euxo pipefail
+          curl -LSs "https://git.zako.shirkneko.top:20004/shirkneko/SukiSU/raw/branch/main/kernel/setup.sh" | bash -s builtin
+      - name: Build
+        run: |
+          set -euxo pipefail
+          export PATH="/opt/clang/bin:$PATH"
+          M="make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu-"
+          $M xdf_n1_defconfig
+          $M -j"$(nproc)" Image.gz-dtb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Image-XDF-N1-${{ github.run_number }}
+          if-no-files-found: error
+          path: |
+            arch/arm64/boot/Image
+            arch/arm64/boot/Image.gz-dtb
+            arch/arm64/boot/dts/mediatek/mt6771_g127.dtb
+            System.map
