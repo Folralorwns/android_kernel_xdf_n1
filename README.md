@@ -51,11 +51,9 @@ python mtk.py w boot boot_new.img
 python mtk.py reset
 ```
 
-回退原厂：`python mtk.py w boot 2.2.8_boot.img`。
-
 ## 关于 PD 快充
 
-这台机器拿不到 PD 快充，原因在硬件。Type-C 的 CC 线接的是 WUSB3801（i2c1 0x60），它只做插入检测，不支持 PD 协议。MT6370 自带的 TCPC（i2c5 0x4e）没有接 CC 线。
+这台机器拿不到 PD 快充，原因在Type-C 的 CC 线接的是 WUSB3801（i2c1 0x60），它只做插入检测，不支持 PD 协议。MT6370 自带的 TCPC（i2c5 0x4e）没有接 CC 线。
 
 实测：打开 `CONFIG_TCPC_CLASS`、`CONFIG_USB_POWER_DELIVERY` 和 `CONFIG_TCPC_MT6370` 以后，TCPC 驱动能正常探测。但每次插入都只报 `NoRp.SRC`（只看到 VBUS，CC 上没有 Rp），`pe_ready` 一直是 `no`，全程没有 PD 报文。原厂内核同样没开 TCPC，也只有 5V。所以默认配置保持 `CONFIG_TCPC_CLASS` 关闭。
 
