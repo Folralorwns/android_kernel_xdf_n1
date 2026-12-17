@@ -16,7 +16,7 @@ XDF-N1（KNC G128）平板的 Linux 4.14 内核源码，用来替换原厂 4.14.
 | 触摸 | 正常 | Himax HX83102J（i2c0 0x48），驱动编进内核 |
 | WiFi / BT / GPS / FM | 正常 | gen3 WLAN 驱动编进内核；原厂 vendor 的 wmt_drv / wlan_drv_gen3 模块被 `kernel/module.c` 屏蔽 |
 | 喇叭 | 正常 | 两颗 awinic aw87xxx 功放（i2c6 0x58 / 0x5b） |
-| 充电 | 测试中 | ac_charger_current 4.5A，PD 最高 12V |
+| 充电 | 正常 | 5V 约 1.8A（与原厂一致）；不支持 PD 快充，见下文 |
 | 霍尔 | 正常 | `drivers/input/misc/xdf_hall.c` |
 | Root | 正常 | SukiSU，Manager 显示的内核版本应为 35192 |
 
@@ -52,6 +52,14 @@ python mtk.py reset
 ```
 
 回退原厂：`python mtk.py w boot 2.2.8_boot.img`。
+
+## 关于 PD 快充
+
+这台机器拿不到 PD 快充，原因在硬件。Type-C 的 CC 线接的是 WUSB3801（i2c1 0x60），它只做插入检测，不支持 PD 协议。MT6370 自带的 TCPC（i2c5 0x4e）没有接 CC 线。
+
+实测：打开 `CONFIG_TCPC_CLASS`、`CONFIG_USB_POWER_DELIVERY` 和 `CONFIG_TCPC_MT6370` 以后，TCPC 驱动能正常探测。但每次插入都只报 `NoRp.SRC`（只看到 VBUS，CC 上没有 Rp），`pe_ready` 一直是 `no`，全程没有 PD 报文。原厂内核同样没开 TCPC，也只有 5V。所以默认配置保持 `CONFIG_TCPC_CLASS` 关闭。
+
+插 PD 充电器时，MTK 的 PE/PE2.0 会先探测大约 30 秒，充电电流随后稳定在 IBUS 约 1.8A（输入限流 2.1A）。
 
 ## 来源和致谢
 
